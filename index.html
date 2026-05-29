@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>맛집 블로그 자동 작성기</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&family=Pretendard:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #1D9E75;
+    --green-dark: #0F6E56;
+    --green-deeper: #085041;
+    --green-light: #E1F5EE;
+    --green-mid: #9FE1CB;
+    --bg: #FAFAF8;
+    --surface: #FFFFFF;
+    --surface2: #F4F3EF;
+    --border: rgba(0,0,0,0.08);
+    --border-mid: rgba(0,0,0,0.14);
+    --text: #1A1A18;
+    --text2: #5A5A56;
+    --text3: #9A9A94;
+    --red: #E24B4A;
+    --amber: #EF9F27;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 2px 16px rgba(0,0,0,0.07);
+    --shadow-lg: 0 8px 40px rgba(0,0,0,0.1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Pretendard', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* Header */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(8px);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: var(--green);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+  .logo-text {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    color: var(--text);
+  }
+  .logo-text span { color: var(--green); }
+
+  .header-badge {
+    background: var(--green-light);
+    color: var(--green-dark);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 20px;
+  }
+
+  /* Main layout */
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 5rem;
+  }
+
+  .hero {
+    text-align: center;
+    margin-bottom: 3rem;
+    animation: fadeUp 0.6s ease both;
+  }
+  .hero h1 {
+    font-family: 'Noto Serif KR', serif;
+    font-size: clamp(28px, 5vw, 42px);
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    margin-bottom: 12px;
+  }
+  .hero h1 span { color: var(--green); }
+  .hero p {
+    font-size: 16px;
+    color: var(--text2);
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  .steps-track {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    margin-bottom: 2.5rem;
+    animation: fadeUp 0.6s ease 0.1s both;
+  }
+  .step-dot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .step-circle {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 2px solid var(--border-mid);
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text3);
+    transition: all 0.3s;
+  }
+  .step-circle.active {
+    background: var(--green);
+    border-color: var(--green);
+    color: #fff;
+  }
+  .step-circle.done {
+    background: var(--green-light);
+    border-color: var(--green);
+    color: var(--green);
+  }
+  .step-label { font-size: 11px; color: var(--text3); font-weight: 500; white-space: nowrap; }
+  .step-line {
+    width: 80px;
+    height: 2px;
+    background: var(--border);
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .step-line::after {
+    content: '';
+    position: absolute;
+    left: 0; top: 0;
+    height: 100%;
+    background: var(--green);
+    width: 0%;
+    transition: width 0.5s ease;
+  }
+  .step-line.filled::after { width: 100%; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    padding: 1.75rem;
+    margin-bottom: 1.25rem;
+    box-shadow: var(--shadow);
+    animation: fadeUp 0.5s ease both;
+  }
+  .card:nth-child(1) { animation-delay: 0.15s; }
+  .card:nth-child(2) { animation-delay: 0.25s; }
+  .card:nth-child(3) { animation-delay: 0.35s; }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-num {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--green);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .card-title { font-size: 16px; font-weight: 600; }
+  .card-sub { font-size: 13px; color: var(--text3); margin-left: auto; }
+
+  /* Upload zone */
+  .upload-zone {
+    border: 2px dashed var(--border-mid);
+    border-radius: var(--radius);
+    padding: 2.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--green);
+    background: var(--green-light);
+  }
+  .upload-icon-big {
+    font-size: 42px;
+    margin-bottom: 12px;
+    display: block;
+  }
+  .upload-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .upload-hint {
+    font-size: 13px;
+    color: var(--text3);
+  }
+  .upload-hint strong { color: var(--green); font-weight: 600; }
+
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 10px;
+    margin-top: 1.25rem;
+  }
+  .photo-thumb {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    group: true;
+  }
+  .photo-thumb img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .photo-thumb .del-btn {
+    position: absolute;
+    top: 5px; right: 5px;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.65);
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .photo-thumb:hover .del-btn { opacity: 1; }
+
+  /* Form elements */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+
+  .field { margin-bottom: 1.25rem; }
+  .field:last-child { margin-bottom: 0; }
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+    margin-bottom: 7px;
+  }
+  label .req { color: var(--red); margin-left: 3px; }
+  label .opt { font-size: 12px; font-weight: 400; color: var(--text3); }
+
+  input[type="text"], textarea, select {
+    width: 100%;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--text);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+  input[type="text"]:focus, textarea:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(29,158,117,0.12);
+    background: var(--surface);
+  }
+  textarea { resize: vertical; min-height: 90px; line-height: 1.6; }
+  .char-hint {
+    font-size: 12px;
+    color: var(--text3);
+    text-align: right;
+    margin-top: 4px;
+  }
+
+  /* Chips */
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .chip {
+    padding: 7px 16px;
+    border-radius: 20px;
+    border: 1.5px solid var(--border-mid);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--text2);
+    transition: all 0.15s;
+    user-select: none;
+    background: var(--surface);
+  }
+  .chip:hover { border-color: var(--green); color: var(--green); }
+  .chip.on {
+    background: var(--green);
+    border-color: var(--green);
+    color: #fff;
+  }
+
+  /* Generate button */
+  .gen-wrap {
+    margin-top: 2rem;
+    animation: fadeUp 0.5s ease 0.4s both;
+  }
+  .gen-btn {
+    width: 100%;
+    padding: 18px;
+    border-radius: var(--radius);
+    background: linear-gradient(135deg, var(--green) 0%, var(--green-dark) 100%);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    font-family: inherit;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    letter-spacing: -0.2px;
+    transition: all 0.2s;
+    box-shadow: 0 4px 20px rgba(29,158,117,0.35);
+    position: relative;
+    overflow: hidden;
+  }
+  .gen-btn::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+    transition: left 0.5s;
+  }
+  .gen-btn:hover::before { left: 100%; }
+  .gen-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(29,158,117,0.45); }
+  .gen-btn:active { transform: translateY(0); }
+  .gen-btn:disabled {
+    background: var(--surface2);
+    color: var(--text3);
+    box-shadow: none;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* Loading */
+  .loading-panel {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 3rem;
+    text-align: center;
+    margin-top: 2rem;
+    box-shadow: var(--shadow);
+  }
+  .loading-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .loading-sub {
+    font-size: 14px;
+    color: var(--text3);
+    margin-bottom: 2rem;
+    transition: all 0.3s;
+  }
+  .progress-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    max-width: 320px;
+    margin: 0 auto 1.5rem;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--green-mid), var(--green));
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.6s ease;
+  }
+  .loading-steps {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .ls-step {
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    background: var(--surface2);
+    color: var(--text3);
+    transition: all 0.3s;
+  }
+  .ls-step.active {
+    background: var(--green-light);
+    color: var(--green-dark);
+    font-weight: 600;
+  }
+  .ls-step.done {
+    background: var(--green);
+    color: #fff;
+  }
+
+  /* Result */
+  .result-panel {
+    display: none;
+    margin-top: 2rem;
+    animation: fadeUp 0.5s ease both;
+  }
+  .result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .result-title {
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .result-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 20px;
+  }
+  .badge-green { background: var(--green-light); color: var(--green-dark); }
+  .badge-amber { background: #FAEEDA; color: #854F0B; }
+  .badge-gray { background: var(--surface2); color: var(--text2); }
+
+  .hashtag-row {
+    margin-bottom: 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    box-shadow: var(--shadow);
+  }
+  .hashtag-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+  }
+  .hashtag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .htag {
+    font-size: 13px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    background: var(--green-light);
+    color: var(--green-dark);
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .htag:hover { background: var(--green-mid); }
+
+  .blog-output {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2rem;
+    font-size: 15px;
+    line-height: 1.85;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: keep-all;
+    max-height: 600px;
+    overflow-y: auto;
+    box-shadow: var(--shadow);
+  }
+  .blog-output::-webkit-scrollbar { width: 6px; }
+  .blog-output::-webkit-scrollbar-track { background: transparent; }
+  .blog-output::-webkit-scrollbar-thumb { background: var(--border-mid); border-radius: 3px; }
+
+  .result-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-top: 1rem;
+  }
+  @media (max-width: 600px) { .result-actions { grid-template-columns: 1fr 1fr; } }
+  .act-btn {
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border-mid);
+    background: var(--surface);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.15s;
+  }
+  .act-btn:hover {
+    border-color: var(--green);
+    color: var(--green);
+    background: var(--green-light);
+  }
+  .act-btn.primary {
+    background: var(--green);
+    border-color: var(--green);
+    color: #fff;
+  }
+  .act-btn.primary:hover { background: var(--green-dark); }
+
+  /* Divider */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 2.5rem 0;
+  }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* SEO info bar */
+  .seo-bar {
+    background: linear-gradient(135deg, #085041, #1D9E75);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    animation: fadeUp 0.5s ease 0.05s both;
+  }
+  .seo-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: rgba(255,255,255,0.9);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .seo-item .icon { font-size: 16px; opacity: 0.8; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--text);
+    color: #fff;
+    padding: 12px 24px;
+    border-radius: 30px;
+    font-size: 14px;
+    font-weight: 500;
+    z-index: 999;
+    transition: transform 0.3s ease;
+    pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* API Key banner */
+  .api-banner {
+    background: #FFF8E7;
+    border: 1.5px solid #EF9F27;
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .api-banner .api-icon { font-size: 20px; flex-shrink: 0; }
+  .api-banner .api-text { font-size: 13px; color: #5A4A00; flex: 1; min-width: 200px; }
+  .api-banner .api-text strong { color: #3A3000; }
+  .api-banner .api-text a { color: #854F0B; text-decoration: underline; }
+  .api-input-row { display: flex; gap: 8px; width: 100%; margin-top: 8px; }
+  .api-input-row input {
+    flex: 1;
+    background: #fff;
+    border: 1.5px solid #EF9F27;
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    font-size: 13px;
+    font-family: monospace;
+    color: var(--text);
+    outline: none;
+  }
+  .api-input-row input:focus { border-color: #854F0B; box-shadow: 0 0 0 3px rgba(239,159,39,0.15); }
+  .api-save-btn {
+    padding: 8px 16px;
+    background: #EF9F27;
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .api-save-btn:hover { background: #BA7517; }
+  .api-status { font-size: 12px; margin-top: 6px; }
+  .api-status.ok { color: var(--green-dark); }
+  .api-status.err { color: var(--red); }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    header { padding: 0 1rem; }
+    .container { padding: 1.5rem 1rem 4rem; }
+    .card { padding: 1.25rem; }
+    .steps-track { gap: 0; }
+    .step-line { width: 40px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🍽️</div>
+    <div class="logo-text">맛집 <span>블로그</span> 자동 작성기</div>
+  </div>
+  <div class="header-badge">2026 SEO 최적화</div>
+</header>
+
+<div class="container">
+
+  <div class="hero">
+    <h1>사진 한 장으로<br><span>네이버 블로그</span> 완성</h1>
+    <p>맛집 사진 업로드 → AI 분석 → 상위 노출 최적화 글 자동 생성</p>
+  </div>
+
+
+  <!-- API Key Banner -->
+  <div class="api-banner" id="apiBanner">
+    <div class="api-icon">🔑</div>
+    <div class="api-text">
+      <strong>Anthropic API 키가 필요해요.</strong>
+      <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a>에서 발급받을 수 있어요. 키는 이 브라우저에만 저장되며 외부로 전송되지 않아요.
+      <div class="api-input-row">
+        <input type="password" id="apiKeyInput" placeholder="sk-ant-api03-..." />
+        <button class="api-save-btn" onclick="saveApiKey()">저장</button>
+      </div>
+      <div class="api-status" id="apiStatus"></div>
+    </div>
+  </div>
+
+  <div class="seo-bar">
+    <div class="seo-item"><span class="icon">🔍</span> 네이버 SEO 전략 적용</div>
+    <div class="seo-item"><span class="icon">📸</span> 사진 비주얼 자동 묘사</div>
+    <div class="seo-item"><span class="icon">🏷️</span> 해시태그 자동 생성</div>
+    <div class="seo-item"><span class="icon">✍️</span> 내 문체 그대로</div>
+  </div>
+
+  <div class="steps-track">
+    <div class="step-dot">
+      <div class="step-circle active" id="sc1">1</div>
+      <div class="step-label">사진 업로드</div>
+    </div>
+    <div class="step-line" id="sl1"></div>
+    <div class="step-dot">
+      <div class="step-circle" id="sc2">2</div>
+      <div class="step-label">식당 정보</div>
+    </div>
+    <div class="step-line" id="sl2"></div>
+    <div class="step-dot">
+      <div class="step-circle" id="sc3">3</div>
+      <div class="step-label">문체 설정</div>
+    </div>
+    <div class="step-line" id="sl3"></div>
+    <div class="step-dot">
+      <div class="step-circle" id="sc4">4</div>
+      <div class="step-label">글 생성</div>
+    </div>
+  </div>
+
+  <!-- Step 1: Photo Upload -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-num">1</div>
+      <div class="card-title">사진 업로드</div>
+      <div class="card-sub" id="photoCountLabel">0 / 10장</div>
+    </div>
+    <div class="upload-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+      <span class="upload-icon-big">📷</span>
+      <div class="upload-title">사진을 여기에 끌어다 놓기</div>
+      <div class="upload-hint">또는 <strong>클릭해서 선택</strong> · JPG, PNG, HEIC · 최대 10장</div>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" multiple style="display:none">
+    <div class="photo-grid" id="photoGrid"></div>
+  </div>
+
+  <!-- Step 2: Restaurant Info -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-num">2</div>
+      <div class="card-title">식당 정보</div>
+    </div>
+    <div class="field">
+      <label>식당명 <span class="req">*</span></label>
+      <input type="text" id="restaurantName" placeholder="예: 을지로 노가리 골목 회포차" />
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label>지역 / 동네</label>
+        <input type="text" id="location" placeholder="예: 을지로 3가" />
+      </div>
+      <div class="field">
+        <label>음식 카테고리</label>
+        <input type="text" id="category" placeholder="예: 노포, 포장마차, 해산물" />
+      </div>
+    </div>
+    <div class="field" style="margin-bottom:0">
+      <label>방문 메모 <span class="opt">(선택 — 기억나는 것, 분위기, 특이사항)</span></label>
+      <textarea id="memo" placeholder="예: 오징어 튀김이 진짜 맛있었고 사장님이 친절하셨음. 웨이팅 30분 정도. 현금만 됨. 2인 기준 4만원 나왔음."></textarea>
+      <div class="char-hint" id="memoCount">0자</div>
+    </div>
+  </div>
+
+  <!-- Step 3: Style -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-num">3</div>
+      <div class="card-title">내 문체 & 스타일 설정</div>
+    </div>
+    <div class="field">
+      <label>글 톤 선택</label>
+      <div class="chips" id="toneChips">
+        <div class="chip on" data-val="친근한 반말체">친근한 반말체</div>
+        <div class="chip" data-val="감성적인 존댓말">감성적인 존댓말</div>
+        <div class="chip" data-val="정보 전달 위주">정보 전달 위주</div>
+        <div class="chip" data-val="솔직한 리뷰어">솔직한 리뷰어</div>
+        <div class="chip" data-val="MZ 감성 (줄임말 포함)">MZ 감성</div>
+        <div class="chip" data-val="맛집 전문 식신">식신 전문가</div>
+      </div>
+    </div>
+    <div class="field">
+      <label>글 길이</label>
+      <div class="chips" id="lengthChips">
+        <div class="chip" data-val="800자 내외 (짧고 핵심만)">짧게 ~800자</div>
+        <div class="chip on" data-val="1500자 내외 (균형잡힌 분량)">보통 ~1500자</div>
+        <div class="chip" data-val="2500자 이상 (상세하고 풍부하게)">길게 2500자+</div>
+      </div>
+    </div>
+    <div class="field" style="margin-bottom:0">
+      <label>내 문체 샘플 <span class="opt">(선택 — 기존에 쓴 글 일부 붙여넣기, AI가 스타일 학습)</span></label>
+      <textarea id="styleRef" placeholder="예: 진짜 이건 레전드다... 을지로에 이런 데가 있다니. 포장마차 감성인데 음식은 완전 프로 수준ㅋㅋ 웨이팅 30분이 하나도 안 아까웠어"></textarea>
+    </div>
+  </div>
+
+  <!-- Generate Button -->
+  <div class="gen-wrap">
+    <button class="gen-btn" id="genBtn" onclick="generateBlog()">
+      ✨ 블로그 글 생성하기
+    </button>
+  </div>
+
+  <!-- Loading Panel -->
+  <div class="loading-panel" id="loadingPanel">
+    <div style="font-size: 36px; margin-bottom: 16px;">🤖</div>
+    <div class="loading-title">AI가 블로그 글을 작성하고 있어요</div>
+    <div class="loading-sub" id="loadingMsg">맛집 정보 분석 중...</div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div class="loading-steps">
+      <div class="ls-step" id="ls0">사진 분석</div>
+      <div class="ls-step" id="ls1">맛집 정보 수집</div>
+      <div class="ls-step" id="ls2">키워드 분석</div>
+      <div class="ls-step" id="ls3">SEO 적용</div>
+      <div class="ls-step" id="ls4">글 완성</div>
+    </div>
+  </div>
+
+  <!-- Result Panel -->
+  <div class="result-panel" id="resultPanel">
+    <div class="divider"></div>
+    <div class="result-header">
+      <div class="result-title">완성된 블로그 글</div>
+      <div class="result-meta">
+        <span class="badge badge-gray" id="charBadge">0자</span>
+        <span class="badge badge-green">SEO 최적화 ✓</span>
+        <span class="badge badge-amber">상위 노출 전략 적용</span>
+      </div>
+    </div>
+    <div class="hashtag-row">
+      <div class="hashtag-label">추천 해시태그 (클릭하면 복사)</div>
+      <div class="hashtag-list" id="hashtagList"></div>
+    </div>
+    <div class="blog-output" id="blogOutput"></div>
+    <div class="result-actions">
+      <button class="act-btn primary" onclick="copyAll()">📋 전체 복사</button>
+      <button class="act-btn" onclick="copyOnlyText()">📄 글만 복사</button>
+      <button class="act-btn" onclick="copyOnlyTags()">🏷️ 태그만 복사</button>
+      <button class="act-btn" onclick="regenBlog()">🔄 다시 쓰기</button>
+      <button class="act-btn" onclick="makeShorter()">✂️ 더 짧게</button>
+      <button class="act-btn" onclick="makeLonger()">📝 더 길게</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let photos = [];
+let selectedTone = '친근한 반말체';
+let selectedLength = '1500자 내외 (균형잡힌 분량)';
+let lastGeneratedText = '';
+let lastHashtags = [];
+let ANTHROPIC_API_KEY = localStorage.getItem('anthropic_api_key') || '';
+
+(function() {
+  if (ANTHROPIC_API_KEY) {
+    document.getElementById('apiKeyInput').value = ANTHROPIC_API_KEY;
+    document.getElementById('apiStatus').textContent = '✅ API 키가 저장되어 있어요';
+    document.getElementById('apiStatus').className = 'api-status ok';
+    document.getElementById('apiBanner').style.borderColor = '#1D9E75';
+    document.getElementById('apiBanner').style.background = '#E1F5EE';
+  }
+})();
+
+function saveApiKey() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  if (!key.startsWith('sk-ant-')) {
+    document.getElementById('apiStatus').textContent = '❌ 올바른 API 키 형식이 아니에요 (sk-ant-... 로 시작해야 해요)';
+    document.getElementById('apiStatus').className = 'api-status err';
+    return;
+  }
+  ANTHROPIC_API_KEY = key;
+  localStorage.setItem('anthropic_api_key', key);
+  document.getElementById('apiStatus').textContent = '✅ 저장됐어요! 이제 글 생성이 가능해요';
+  document.getElementById('apiStatus').className = 'api-status ok';
+  document.getElementById('apiBanner').style.borderColor = '#1D9E75';
+  document.getElementById('apiBanner').style.background = '#E1F5EE';
+  showToast('✅ API 키 저장 완료!');
+}
+
+// File input
+document.getElementById('fileInput').addEventListener('change', e => handleFiles(e.target.files));
+
+// Drag & drop
+const dz = document.getElementById('dropZone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('dragover'); handleFiles(e.dataTransfer.files); });
+
+function handleFiles(files) {
+  const remaining = 10 - photos.length;
+  Array.from(files).slice(0, remaining).forEach(file => {
+    if (!file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      photos.push({ name: file.name, dataUrl: e.target.result });
+      renderPhotos();
+      updateSteps();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderPhotos() {
+  document.getElementById('photoGrid').innerHTML = photos.map((p, i) => `
+    <div class="photo-thumb">
+      <img src="${p.dataUrl}" alt="사진 ${i+1}">
+      <button class="del-btn" onclick="removePhoto(${i})">✕</button>
+    </div>
+  `).join('');
+  document.getElementById('photoCountLabel').textContent = photos.length + ' / 10장';
+  updateSteps();
+}
+
+function removePhoto(i) {
+  photos.splice(i, 1);
+  renderPhotos();
+}
+
+// Chips
+document.querySelectorAll('#toneChips .chip').forEach(c => {
+  c.addEventListener('click', () => {
+    document.querySelectorAll('#toneChips .chip').forEach(x => x.classList.remove('on'));
+    c.classList.add('on');
+    selectedTone = c.dataset.val;
+    updateSteps();
+  });
+});
+document.querySelectorAll('#lengthChips .chip').forEach(c => {
+  c.addEventListener('click', () => {
+    document.querySelectorAll('#lengthChips .chip').forEach(x => x.classList.remove('on'));
+    c.classList.add('on');
+    selectedLength = c.dataset.val;
+  });
+});
+
+// Memo char count
+document.getElementById('memo').addEventListener('input', function() {
+  document.getElementById('memoCount').textContent = this.value.length + '자';
+});
+
+// Step indicator
+function updateSteps() {
+  const name = document.getElementById('restaurantName').value.trim();
+  if (photos.length > 0) markStep(1);
+  if (name) markStep(2);
+}
+function markStep(n) {
+  for (let i = 1; i <= n; i++) {
+    document.getElementById('sc' + i).classList.add('done');
+    document.getElementById('sc' + i).classList.remove('active');
+    if (i < 4) document.getElementById('sl' + i).classList.add('filled');
+  }
+  if (n < 4) {
+    document.getElementById('sc' + (n+1)).classList.add('active');
+  }
+}
+
+document.getElementById('restaurantName').addEventListener('input', updateSteps);
+
+// Loading sequence
+const loadMsgs = [
+  '📸 사진에서 음식과 분위기 분석 중...',
+  '🔍 맛집 정보 수집 중 (네이버·카카오·구글)...',
+  '🏷️ SEO 키워드 최적화 중...',
+  '📊 2026 상위 노출 전략 적용 중...',
+  '✍️ 블로그 글 완성 중...'
+];
+
+async function generateBlog() {
+  if (!ANTHROPIC_API_KEY) {
+    showToast('⚠️ 먼저 API 키를 입력하고 저장해주세요!');
+    document.getElementById('apiKeyInput').focus();
+    document.getElementById('apiBanner').scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
+  const name = document.getElementById('restaurantName').value.trim();
+  if (!name) { showToast('⚠️ 식당명을 입력해주세요!'); return; }
+
+  document.getElementById('genBtn').disabled = true;
+  document.getElementById('loadingPanel').style.display = 'block';
+  document.getElementById('resultPanel').style.display = 'none';
+
+  // Animate loading
+  let step = 0;
+  let prog = 0;
+  const steps = [0,1,2,3,4];
+  steps.forEach(i => {
+    document.getElementById('ls' + i).className = 'ls-step';
+  });
+  const stepInterval = setInterval(() => {
+    if (step > 0) document.getElementById('ls' + (step-1)).className = 'ls-step done';
+    if (step < 5) {
+      document.getElementById('ls' + step).className = 'ls-step active';
+      document.getElementById('loadingMsg').textContent = loadMsgs[step];
+      prog = (step + 1) * 18;
+      document.getElementById('progressFill').style.width = prog + '%';
+      step++;
+    }
+  }, 1400);
+
+  const location = document.getElementById('location').value.trim();
+  const category = document.getElementById('category').value.trim();
+  const memo = document.getElementById('memo').value.trim();
+  const styleRef = document.getElementById('styleRef').value.trim();
+
+  const photoNote = photos.length > 0
+    ? `사진 ${photos.length}장이 업로드되었습니다. 사진에서 음식의 비주얼(색감, 플레이팅, 양), 식당 인테리어, 분위기를 상세히 분석하고 생생하게 묘사해주세요.`
+    : '사진은 없습니다.';
+
+  const prompt = `당신은 네이버 블로그 상위 노출 전문가이자 맛집 리뷰 작가입니다.
+
+다음 정보를 바탕으로 2026년 네이버 블로그 SEO 전략에 최적화된 고품질 맛집 리뷰 블로그 글을 작성해주세요.
+
+## 식당 정보
+- 식당명: ${name}
+- 지역: ${location || '미입력'}
+- 카테고리: ${category || '미입력'}
+- 방문 메모: ${memo || '없음'}
+- 사진 정보: ${photoNote}
+
+## 문체 및 스타일
+- 글 톤: ${selectedTone}
+- 글 길이: ${selectedLength}
+${styleRef ? `- 문체 샘플 (이 스타일을 반드시 참고하여 작성): "${styleRef}"` : ''}
+
+## 2026년 네이버 블로그 상위 노출 필수 전략 (반드시 모두 적용)
+
+### 구조
+1. **제목**: 메인 검색 키워드 + 감성/호기심 키워드 조합. 예: "[식당명] 솔직 후기ㅣ을지로 술집 찾는다면 여기 봐야 함"
+2. **도입부**: 첫 100자 안에 핵심 정보 담기. "왜 이 식당인지" 검색 맥락으로 시작
+3. **본문 흐름**: 방문 계기 → 위치/접근성 → 웨이팅/예약 → 메뉴 & 가격 → 맛·식감·향 묘사 → 분위기·인테리어 → 실용 팁 → 총평 & 재방문 의사
+4. **소제목**: 2~3개 소제목 포함 (가독성 향상, 자연스러운 키워드 삽입)
+
+### SEO & 상위 노출 요소
+5. **키워드 자연 배치**: [지역명]맛집, [음식종류]맛집, [식당명], 웨이팅, 주차, 혼밥, 데이트, 분위기 등 자연스럽게 반복
+6. **감성 묘사**: 맛(짠맛/단맛/감칠맛), 식감(바삭/촉촉), 향, 온도, 양 등 구체적 오감 표현
+7. **정보성**: 가격대, 영업시간(모를 경우 "영업시간은 방문 전 확인 추천"), 주차 여부, 예약 방법, 현금/카드 여부
+8. **공감 요소**: 이 식당을 추천하는 구체적 대상 (1인 혼밥 가능, 단체 모임, 데이트 등)
+9. **진정성**: 아쉬운 점도 솔직하게 1가지 언급 (신뢰도 향상)
+
+### 마무리
+10. **해시태그**: 글 본문 완성 후 "===해시태그===" 구분선과 함께 15~20개 해시태그 출력
+    - 형식: #[지역명]맛집 #[음식카테고리] #[식당명] #을지로 #서울맛집 #맛집추천 #주말맛집 #데이트코스 등
+    - 네이버 실제 검색량이 높은 태그 위주로
+
+위 전략을 모두 반영해서 네이버 블로그에 바로 복사·붙여넣기 할 수 있는 완성된 글을 작성해주세요.`;
+
+  try {
+    let msgContent;
+    if (photos.length > 0) {
+      const imgBlocks = photos.slice(0, 4).map(p => ({
+        type: 'image',
+        source: { type: 'base64', media_type: 'image/jpeg', data: p.dataUrl.split(',')[1] }
+      }));
+      imgBlocks.push({ type: 'text', text: prompt });
+      msgContent = imgBlocks;
+    } else {
+      msgContent = prompt;
+    }
+
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+        messages: [{ role: 'user', content: msgContent }]
+      })
+    });
+
+    clearInterval(stepInterval);
+    document.getElementById('progressFill').style.width = '100%';
+    [0,1,2,3,4].forEach(i => document.getElementById('ls' + i).className = 'ls-step done');
+
+    const data = await resp.json();
+    const fullText = data.content.map(b => b.type === 'text' ? b.text : '').filter(Boolean).join('\n');
+
+    const parts = fullText.split('===해시태그===');
+    const blogText = parts[0].trim();
+    const tagText = parts[1] ? parts[1].trim() : '';
+
+    lastGeneratedText = blogText;
+    lastHashtags = tagText.match(/#[^\s#，,]+/g) || generateFallbackTags(name, location, category);
+
+    setTimeout(() => {
+      document.getElementById('loadingPanel').style.display = 'none';
+      document.getElementById('blogOutput').textContent = blogText;
+      document.getElementById('charBadge').textContent = blogText.length.toLocaleString() + '자';
+      document.getElementById('hashtagList').innerHTML = lastHashtags.slice(0, 20).map(t =>
+        `<span class="htag" onclick="copyTag('${t}')">${t}</span>`
+      ).join('');
+      document.getElementById('resultPanel').style.display = 'block';
+      markStep(4);
+      document.getElementById('resultPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 600);
+
+  } catch (err) {
+    clearInterval(stepInterval);
+    document.getElementById('loadingPanel').style.display = 'none';
+    let errMsg = '오류가 발생했습니다: ' + err.message;
+    if (err.message.includes('401') || err.message.includes('authentication')) {
+      errMsg += '\n\n🔑 API 키가 올바르지 않아요. 상단에서 API 키를 다시 확인해주세요.';
+    } else if (err.message.includes('Failed to fetch') || err.message.includes('NetworkError')) {
+      errMsg += '\n\n🌐 네트워크 오류예요. 인터넷 연결을 확인하거나, CORS 문제일 수 있어요.\n로컬 파일보다 웹서버에서 실행하면 해결될 수 있어요.';
+    }
+    document.getElementById('blogOutput').textContent = errMsg;
+    document.getElementById('resultPanel').style.display = 'block';
+  }
+
+  document.getElementById('genBtn').disabled = false;
+}
+
+function generateFallbackTags(name, loc, cat) {
+  const tags = [];
+  if (loc) tags.push(`#${loc}맛집`, `#${loc}`);
+  if (cat) tags.push(`#${cat}`, `#${cat}맛집`);
+  tags.push(`#${name}`, '#맛집', '#맛집추천', '#서울맛집', '#주말맛집', '#데이트코스', '#혼밥', '#맛집스타그램', '#foodie', '#맛스타그램');
+  return tags;
+}
+
+function copyAll() {
+  const text = lastGeneratedText + '\n\n' + lastHashtags.join(' ');
+  navigator.clipboard.writeText(text).then(() => showToast('✅ 글 + 해시태그 복사됨!'));
+}
+function copyOnlyText() {
+  navigator.clipboard.writeText(lastGeneratedText).then(() => showToast('✅ 글만 복사됨!'));
+}
+function copyOnlyTags() {
+  navigator.clipboard.writeText(lastHashtags.join(' ')).then(() => showToast('✅ 해시태그 복사됨!'));
+}
+function copyTag(tag) {
+  navigator.clipboard.writeText(tag).then(() => showToast('✅ ' + tag + ' 복사됨!'));
+}
+function regenBlog() {
+  document.getElementById('resultPanel').style.display = 'none';
+  generateBlog();
+}
+function makeShorter() {
+  showToast('✂️ 더 짧은 버전으로 다시 생성 중...');
+  const prevLength = selectedLength;
+  selectedLength = '800자 내외 (짧고 핵심만)';
+  document.querySelectorAll('#lengthChips .chip').forEach(c => {
+    c.classList.toggle('on', c.dataset.val === selectedLength);
+  });
+  document.getElementById('resultPanel').style.display = 'none';
+  generateBlog().then(() => { selectedLength = prevLength; });
+}
+function makeLonger() {
+  showToast('📝 더 긴 버전으로 다시 생성 중...');
+  selectedLength = '2500자 이상 (상세하고 풍부하게)';
+  document.querySelectorAll('#lengthChips .chip').forEach(c => {
+    c.classList.toggle('on', c.dataset.val === selectedLength);
+  });
+  document.getElementById('resultPanel').style.display = 'none';
+  generateBlog();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>
